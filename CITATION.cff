@@ -1,0 +1,52 @@
+cff-version: 1.2.0
+message: If you use this material, please cite the paper.
+title: >-
+  Data, analysis code and example stimuli for "The role of speakers' accent and
+  ethnicity and listeners' political orientation on the perception and
+  comprehension of spoken vs. written political statements"
+type: dataset
+license: CC-BY-4.0
+repository-code: https://github.com/tamara-rathcke/avatar_persuasion
+authors:
+  - given-names: Tamara V.
+    family-names: Rathcke
+  - given-names: Scott
+    family-names: Kunkel
+  - given-names: Alec
+    family-names: Gallo
+  - given-names: Massimiliano
+    family-names: Canzi
+  - given-names: Alejandra
+    family-names: Quiroz Ramirez
+  - given-names: Stephan
+    family-names: Streuber
+  - given-names: Diego
+    family-names: Frassinelli
+  - given-names: Susumu
+    family-names: Shikano
+preferred-citation:
+  type: article
+  title: >-
+    The role of speakers' accent and ethnicity and listeners' political
+    orientation on the perception and comprehension of spoken vs. written
+    political statements
+  journal: Social Sciences & Humanities Open
+  status: in-press
+  year: 2026
+  authors:
+    - given-names: Tamara V.
+      family-names: Rathcke
+    - given-names: Scott
+      family-names: Kunkel
+    - given-names: Alec
+      family-names: Gallo
+    - given-names: Massimiliano
+      family-names: Canzi
+    - given-names: Alejandra
+      family-names: Quiroz Ramirez
+    - given-names: Stephan
+      family-names: Streuber
+    - given-names: Diego
+      family-names: Frassinelli
+    - given-names: Susumu
+      family-names: Shikano

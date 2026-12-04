@@ -1,0 +1,578 @@
+---
+title: "The role of speakers' accent and ethnicity and listeners' political orientation on the perception and comprehension of spoken vs. written political statements"
+subtitle: "Data analysis"
+author: "Tamara V. Rathcke, Scott Kunkel, Alec Gallo, Massimiliano Canzi, Alejandra Quiroz Ramirez, Stephan Streuber, Diego Frassinelli, Susumu Shikano"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    theme: flatly
+    highlight: tango
+---
+
+# Setup
+
+```{r packages, message = FALSE}
+library(tidyverse)
+library(diptest)
+library(sjPlot)
+library(cowplot)
+library(emmeans)
+library(lme4)
+library(lmerTest)
+library(pbkrtest)
+```
+
+```{r data}
+data <- read.csv("data/data_for_analysis.csv") |>
+  mutate(ethnicity = factor(ethnicity,
+                            levels = c("White", "Indian", "African"),
+                            labels = c("Caucasian", "South-Asian", "African")))
+
+# One row per participant with the individual-level variables
+data_ind <- data |>
+  group_by(id) |>
+  slice(1) |>
+  ungroup() |>
+  select(id, age, gender, left_right, british_election, exp)
+```
+
+# Political orientation
+
+## Principal component analysis
+
+```{r pca-political-orientation}
+# Correlation of the two measures of political orientation
+cor.test(data_ind$left_right, data_ind$british_election)
+
+# PCA on the standardised measures
+ind.pca <- prcomp(data_ind |> select(left_right, british_election),
+                  center = TRUE, scale. = TRUE)
+
+# Scree plot
+plot(ind.pca$sdev^2, type = "b", xlab = "PC", ylab = "Eigenvalue")
+
+summary(ind.pca)
+
+# Kaiser criterion
+ind.pca$sdev^2 > 1
+sum(ind.pca$sdev^2 > 1)
+
+# Eigenvalue of the first component
+eigenvalues <- ind.pca$sdev^2
+eigenvalues[1]
+
+loadings <- ind.pca$rotation
+loadings
+
+# Add the PC1 scores to the data
+data_ind$pc_score <- ind.pca$x[, "PC1"]
+
+data <- data |>
+  left_join(data_ind |> select(id, pc_score), by = "id")
+```
+
+```{r plot-political-orientation}
+pol_orient_plot <- ggplot(data_ind, aes(x = pc_score)) +
+  geom_histogram(aes(y = after_stat(density)),
+                 fill = "lightskyblue",
+                 color = "white",
+                 bins = 30) +
+  geom_density(color = "darkblue",
+               linewidth = 1.2) +
+  labs(x = "Political orientation (higher value = more conservative)",
+       y = "Density") +
+  theme_minimal() +
+  theme(axis.title = element_text(size = 16),
+        axis.text = element_text(size = 13))
+
+pol_orient_plot
+
+ggsave("figures/political_orientation.tiff", pol_orient_plot,
+       width = 7, height = 4, dpi = 300, compression = "lzw")
+```
+
+## Distribution
+
+```{r distribution-political-orientation}
+# Normality
+sw_result <- shapiro.test(data_ind$pc_score)
+sw_result
+
+# Unimodality (Hartigan's dip test)
+dip_result <- dip.test(data_ind$pc_score)
+dip_result
+```
+
+# Agreement at baseline
+
+```{r baseline}
+baseline_data <- data |>
+  mutate(pc_score_scaled = scale(pc_score)) |>
+  group_by(id, question, pc_score_scaled, version) |>
+  summarise(bsl_response = mean(bsl_response), .groups = "drop")
+
+# Linear vs quadratic effect of political orientation
+baseline_rating_poly <- lmer(scale(bsl_response) ~ poly(pc_score_scaled, 2) * version +
+                               (1 + version | id) + (1 | question),
+                             data = baseline_data)
+baseline_rating <- lmer(scale(bsl_response) ~ pc_score_scaled * version +
+                          (1 + version | id) + (1 | question), data = baseline_data)
+anova(baseline_rating, baseline_rating_poly)
+
+drop1(baseline_rating, test = "Chisq")
+
+# Left-wing vs right-wing statements at political orientation -2, 0 and 2
+emm <- emmeans(baseline_rating, ~ version | pc_score_scaled,
+               at = list(pc_score_scaled = c(-2, 0, 2)))
+pairs(emm)
+
+baseline_rating_plot <- plot_model(baseline_rating, type = "pred",
+                                   terms = c("pc_score_scaled", "version"),
+                                   title = "") +
+  theme_bw() +
+  theme(text = element_text(size = 13),
+        axis.title.x = element_text(size = 16),
+        axis.title.y = element_text(size = 16)) +
+  ylab("Agreement rating (scaled)") +
+  xlab("Political orientation (higher value = more conservative)") +
+  scale_colour_manual(name = "Statement version",
+                      values = c("red", "darkblue"),
+                      labels = c("left-wing", "right-wing"),
+                      aesthetics = c("colour", "fill"))
+
+baseline_rating_plot
+
+ggsave("figures/baseline_agreement.tiff", baseline_rating_plot,
+       width = 7, height = 4, dpi = 300, compression = "lzw")
+```
+
+# Speaker comprehensibility
+
+## Accent and modality (all data)
+
+```{r comprehensibility}
+comp_data <- data |>
+  mutate(pc_score_scaled = as.numeric(scale(pc_score))) |>
+  group_by(id, question, pc_score_scaled, ethnicity, accent, speaker, exp) |>
+  reframe(comp_rating)
+
+# Best-fit model
+comp_model_all.1 <- lmer(scale(comp_rating) ~ accent + exp +
+                           (1 + accent | id) + (1 + exp | speaker), data = comp_data)
+drop1(comp_model_all.1, test = "Chisq")
+emmeans(comp_model_all.1, pairwise ~ accent)
+emmeans(comp_model_all.1, pairwise ~ exp)
+
+comprehension_plot_accent <- plot_model(comp_model_all.1, type = "pred",
+                                        terms = "accent", title = "",
+                                        colors = "black") +
+  coord_cartesian(ylim = c(-0.6, 0.9)) +
+  theme_bw() +
+  theme(text = element_text(size = 16),
+        axis.title.x = element_text(size = 16),
+        axis.title.y = element_text(size = 15)) +
+  ylab("Comprehensibility rating (scaled)") +
+  xlab("Speaker accent")
+
+comprehension_plot_accent
+
+comprehension_plot_condition <- plot_model(comp_model_all.1, type = "pred",
+                                           terms = "exp", title = "",
+                                           colors = "black") +
+  coord_cartesian(ylim = c(-0.6, 0.9)) +
+  theme_bw() +
+  theme(text = element_text(size = 16),
+        axis.title.x = element_text(size = 16),
+        axis.title.y = element_text(size = 15)) +
+  ylab("Comprehensibility rating (scaled)") +
+  xlab("Modality") +
+  scale_x_discrete(limits = c("audio-only", "audio-visual"))
+
+comprehension_plot_condition
+```
+
+## Ethnicity (audio-visual data)
+
+```{r comprehensibility-av}
+comp_data_AV <- comp_data |>
+  filter(exp == "AV")
+
+# Full model
+comp_model_AV.1 <- lmer(scale(comp_rating) ~ ethnicity * accent +
+                          (1 + ethnicity * accent | id) + (1 | speaker),
+                        data = comp_data_AV)
+drop1(comp_model_AV.1, test = "Chisq")
+
+# Final model, without the by-participant slope for accent
+comp_model_AV.2 <- lmer(scale(comp_rating) ~ ethnicity * accent +
+                          (1 + ethnicity | id) + (1 | speaker), data = comp_data_AV)
+drop1(comp_model_AV.2, test = "Chisq")
+
+emm.eval <- emmeans(comp_model_AV.2, ~ ethnicity | accent)
+pairs(emm.eval)
+
+comprehension_plot_AV <- plot_model(comp_model_AV.2, type = "pred",
+                                    terms = c("accent", "ethnicity"), title = "") +
+  coord_cartesian(ylim = c(-0.6, 0.9)) +
+  theme_bw() +
+  theme(text = element_text(size = 16),
+        axis.title.x = element_text(size = 16),
+        axis.title.y = element_text(size = 15)) +
+  ylab("Comprehensibility rating (scaled)") +
+  xlab("Speaker accent") +
+  scale_colour_manual(name = "Ethnicity",
+                      values = c("royalblue3", "#990000", "#FF9933"),
+                      labels = c("Caucasian", "South Asian", "African"),
+                      aesthetics = c("colour", "fill"))
+
+comprehension_plot_AV
+```
+
+```{r plot-comprehensibility, fig.width = 14, fig.height = 4}
+comprehension_plot <- plot_grid(comprehension_plot_condition,
+                                comprehension_plot_accent,
+                                comprehension_plot_AV,
+                                labels = c("A", "B", "C"),
+                                label_size = 16,
+                                nrow = 1,
+                                rel_widths = c(1, 1, 1.6))
+
+comprehension_plot
+
+ggsave("figures/comprehensibility.tiff", comprehension_plot,
+       width = 14, height = 4, dpi = 300, compression = "lzw")
+```
+
+# Speaker status
+
+## Principal component analysis
+
+```{r pca-status}
+data_eval <- read.csv("data/verbal_guise.csv")
+
+# One column per evaluation; a duplicated trial makes pivot_wider() return
+# list-columns
+data_eval_wide <- data_eval |>
+  pivot_wider(names_from = question, values_from = response)
+
+# One numeric value per participant, stimulus and evaluation
+data_eval_wide_clean <- data_eval_wide |>
+  mutate(across(c(professional, intelligent, competent, successful, educated),
+                ~map_chr(., ~ifelse(is.null(.x), NA_character_, as.character(.x))))) |>
+  group_by(id, stimulus, exp, ethnicity, accent, speaker) |>
+  summarise(across(c(professional, intelligent, competent, successful, educated),
+                   ~first(na.omit(.))),
+            .groups = "drop") |>
+  mutate(across(c(professional, intelligent, competent, successful, educated),
+                as.numeric))
+
+# PCA on the standardised evaluations
+eval.pca <- prcomp(data_eval_wide_clean |>
+                     select(professional, intelligent, competent, successful, educated),
+                   center = TRUE, scale. = TRUE)
+
+# Scree plot
+plot(eval.pca$sdev^2, type = "b", xlab = "PC", ylab = "Eigenvalue")
+
+summary(eval.pca)
+
+# Kaiser criterion
+eval.pca$sdev^2 > 1
+sum(eval.pca$sdev^2 > 1)
+
+# Eigenvalue of the first component
+eigenvalues <- eval.pca$sdev^2
+eigenvalues[1]
+
+loadings <- eval.pca$rotation
+loadings
+
+# Add the PC1 scores to the data
+data_eval_wide_clean$pca_score <- eval.pca$x[, "PC1"]
+
+data_eval <- data_eval |>
+  left_join(data_eval_wide_clean |>
+              select(id, stimulus, exp, ethnicity, accent, speaker, pca_score,
+                     professional, intelligent, educated, competent, successful),
+            by = c("id", "stimulus", "exp", "ethnicity", "accent", "speaker")) |>
+  distinct(id, stimulus, exp, ethnicity, accent, speaker, pca_score,
+           professional, intelligent, educated, competent, successful)
+
+# Keep the participants who passed quality control
+data_eval <- data_eval |>
+  left_join(data_ind |> select(id, pc_score), by = "id") |>
+  mutate(pc_score_scaled = as.numeric(scale(pc_score))) |>
+  filter(!is.na(pc_score_scaled)) |>
+  mutate(ethnicity = factor(ethnicity,
+                            levels = c("White", "Indian", "African"),
+                            labels = c("Caucasian", "South Asian", "African")))
+```
+
+## Accent and modality (all data)
+
+```{r status}
+# Best-fit model
+eval_model.1 <- lmer(scale(pca_score) ~ accent + exp +
+                       (1 + accent | id) + (1 | speaker), data = data_eval)
+drop1(eval_model.1, test = "Chisq")
+```
+
+## Ethnicity (audio-visual data)
+
+```{r status-av}
+data_eval_AV <- data_eval |>
+  filter(exp == "AV")
+
+# Full model; all random slopes give a singular fit
+eval_model_AV.1 <- lmer(scale(pca_score) ~ accent * ethnicity +
+                          (1 | id) + (1 | speaker), data = data_eval_AV)
+drop1(eval_model_AV.1, test = "Chisq")
+
+# Best-fit model
+eval_model_AV.2 <- lmer(scale(pca_score) ~ ethnicity +
+                          (1 | id) + (1 | speaker), data = data_eval_AV)
+drop1(eval_model_AV.2, test = "Chisq")
+
+emmeans(eval_model_AV.2, pairwise ~ ethnicity)
+
+eval_plot_ethnicity <- plot_model(eval_model_AV.2, type = "pred",
+                                  terms = "ethnicity", title = "",
+                                  colors = "black") +
+  coord_cartesian(ylim = c(-0.3, 0.3)) +
+  theme_bw() +
+  theme(text = element_text(size = 16),
+        axis.title.x = element_text(size = 16),
+        axis.title.y = element_text(size = 15)) +
+  ylab("Speaker status evaluation (scaled)") +
+  xlab("Speaker ethnicity")
+
+eval_plot_ethnicity
+
+ggsave("figures/speaker_status.tiff", eval_plot_ethnicity,
+       width = 5, height = 4, dpi = 300, compression = "lzw")
+```
+
+# Δ-agreement
+
+Δ-agreement is the rating of a spoken statement minus the rating of its written version at baseline.
+
+## All data
+
+```{r delta}
+data <- data |>
+  mutate(pc_score_scaled = as.numeric(scale(pc_score)))
+
+delta_agree_distribution_plot <- ggplot(data, aes(x = differential_response)) +
+  geom_histogram(aes(y = after_stat(density)),
+                 fill = "lightskyblue",
+                 color = "white",
+                 bins = 30) +
+  geom_density(color = "darkblue",
+               linewidth = 1.2) +
+  labs(x = "Δ-agreement score",
+       y = "Density") +
+  theme_minimal() +
+  theme(axis.title = element_text(size = 16),
+        axis.text = element_text(size = 13))
+
+delta_agree_distribution_plot
+
+# Full model; random slopes cause convergence issues
+model.1 <- lmer(differential_response ~ pc_score_scaled * accent +
+                  exp + scale(comp_rating) +
+                  (1 | id) + (1 | stimulus), data = data)
+drop1(model.1, test = "Chisq")
+
+# Without the interaction
+model.2 <- lmer(differential_response ~ pc_score_scaled + accent +
+                  exp + scale(comp_rating) +
+                  (1 | id) + (1 | stimulus), data = data)
+drop1(model.2, test = "Chisq")
+
+# Without modality and comprehensibility
+model.3 <- lmer(differential_response ~ accent + pc_score_scaled +
+                  (1 | id) + (1 | stimulus), data = data)
+drop1(model.3, test = "Chisq")
+
+# Linear vs quadratic effect of political orientation
+model_poly.3 <- lmer(differential_response ~ poly(pc_score_scaled, 2) + accent +
+                       (1 | id) + (1 | stimulus), data = data)
+anova(model.3, model_poly.3)
+
+emm.acc.m3 <- emmeans(model.3, ~ accent)
+pairs(emm.acc.m3)
+# Test against zero
+test(emm.acc.m3)
+
+# Political orientation -2 vs 2
+emm.m3 <- emmeans(model.3, ~ pc_score_scaled,
+                  at = list(pc_score_scaled = c(-2, 2)))
+pairs(emm.m3)
+# Test against zero
+test(emm.m3)
+
+delta_agree_plot_individual <- plot_model(model.3, type = "pred",
+                                          terms = "pc_score_scaled", title = "",
+                                          colors = "black") +
+  coord_cartesian(ylim = c(-5, 5)) +
+  theme_bw() +
+  theme(text = element_text(size = 13),
+        axis.title.x = element_text(size = 15),
+        axis.title.y = element_text(size = 15)) +
+  ylab("Δ-agreement score") +
+  xlab("Political orientation (higher value = more conservative)")
+
+delta_agree_plot_individual
+
+delta_agree_plot_accent <- plot_model(model.3, type = "pred",
+                                      terms = "accent", title = "",
+                                      colors = "black") +
+  coord_cartesian(ylim = c(-5, 5)) +
+  theme_bw() +
+  theme(text = element_text(size = 13),
+        axis.title.x = element_text(size = 15),
+        axis.title.y = element_text(size = 15)) +
+  ylab("Δ-agreement score") +
+  xlab("Speaker accent")
+
+delta_agree_plot_accent
+```
+
+```{r plot-delta, fig.width = 14, fig.height = 4}
+delta_agree_plot <- plot_grid(delta_agree_distribution_plot,
+                              delta_agree_plot_accent,
+                              delta_agree_plot_individual,
+                              labels = c("A", "B", "C"),
+                              label_size = 16,
+                              nrow = 1,
+                              rel_widths = c(1, 1, 1.4))
+
+delta_agree_plot
+
+ggsave("figures/delta_agreement.tiff", delta_agree_plot,
+       width = 14, height = 4, dpi = 300, compression = "lzw")
+```
+
+## Audio-visual data
+
+```{r delta-av}
+data_AV <- data |>
+  filter(exp == "AV")
+
+# Full model, linear vs quadratic effect of political orientation;
+# random slopes give a singular fit
+model_AV.1 <- lmer(differential_response ~ accent * ethnicity +
+                     pc_score_scaled * ethnicity +
+                     (1 | id) + (1 | stimulus), data = data_AV)
+model_poly_AV.1 <- lmer(differential_response ~ accent * ethnicity +
+                          poly(pc_score_scaled, 2) * ethnicity +
+                          (1 | id) + (1 | stimulus), data = data_AV)
+anova(model_AV.1, model_poly_AV.1)
+drop1(model_AV.1, test = "Chisq")
+
+# Without the interactions
+model_AV.2 <- lmer(scale(differential_response) ~ accent +
+                     pc_score_scaled + ethnicity +
+                     (1 | id) + (1 | stimulus), data = data_AV)
+drop1(model_AV.2, test = "Chisq")
+
+# Without ethnicity
+model_AV.3 <- lmer(scale(differential_response) ~ accent +
+                     pc_score_scaled +
+                     (1 | id) + (1 | stimulus), data = data_AV)
+drop1(model_AV.3, test = "Chisq")
+
+# With a by-participant slope for ethnicity, which gives a singular fit
+model_AV.4 <- lmer(scale(differential_response) ~ accent +
+                     pc_score_scaled + ethnicity +
+                     (1 + ethnicity | id) + (1 | stimulus), data = data_AV)
+drop1(model_AV.4, test = "Chisq")
+
+# Best-fit model
+model_AV.5 <- lmer(differential_response ~ accent + pc_score_scaled +
+                     (1 | id) + (1 | stimulus), data = data_AV)
+drop1(model_AV.5, test = "Chisq")
+
+emmeans(model_AV.5, pairwise ~ accent)
+```
+
+# Response times
+
+## All data
+
+```{r rt}
+# Flag response times more than 3 SD from each participant's mean
+RTs <- data |>
+  group_by(id) |>
+  mutate(rt_z_tmp = (rt - mean(rt, na.rm = TRUE)) / sd(rt, na.rm = TRUE),
+         outlier = abs(rt_z_tmp) > 3) |>
+  ungroup()
+
+# Percentage of outliers
+RTs |>
+  count(outlier) |>
+  mutate(prop = (n / sum(n)) * 100)
+
+# Remove outliers, then centre log RTs within participant
+RTs_clean <- RTs |>
+  filter(!outlier) |>
+  group_by(id) |>
+  mutate(log_rt_dev = log(rt) - mean(log(rt))) |>
+  ungroup()
+
+# No by-participant intercept, since log_rt_dev is centred within participant
+model_RT.1 <- lmer(log_rt_dev ~ scale(comp_rating) + abs(response - 50) + accent * exp +
+                     (1 | stimulus), data = RTs_clean)
+drop1(model_RT.1, test = "Chisq")
+
+# Without the interaction
+model_RT.2 <- lmer(log_rt_dev ~ scale(comp_rating) + abs(response - 50) + accent + exp +
+                     (1 | stimulus), data = RTs_clean)
+drop1(model_RT.2, test = "Chisq")
+
+# Without accent and modality
+model_RT.3 <- lmer(log_rt_dev ~ scale(comp_rating) + abs(response - 50) +
+                     (1 | stimulus), data = RTs_clean)
+drop1(model_RT.3, test = "Chisq")
+
+# Slopes of comprehensibility and of the agreement response
+emtrends(model_RT.3, ~ 1, var = "comp_rating", pbkrtest.limit = nrow(RTs_clean))
+emtrends(model_RT.3, ~ 1, var = "response", pbkrtest.limit = nrow(RTs_clean))
+summary(model_RT.3)
+```
+
+## Audio-visual data
+
+```{r rt-av}
+RTs_AV <- RTs_clean |>
+  filter(exp == "AV")
+
+model_RT_AV.1 <- lmer(log_rt_dev ~ scale(comp_rating) + abs(response - 50) +
+                        accent * ethnicity +
+                        (1 | stimulus), data = RTs_AV)
+drop1(model_RT_AV.1, test = "Chisq")
+
+# Without the interaction
+model_RT_AV.2 <- lmer(log_rt_dev ~ scale(comp_rating) + abs(response - 50) +
+                        accent + ethnicity +
+                        (1 | stimulus), data = RTs_AV)
+drop1(model_RT_AV.2, test = "Chisq")
+
+# Without accent and ethnicity
+model_RT_AV.3 <- lmer(log_rt_dev ~ scale(comp_rating) + abs(response - 50) +
+                        (1 | stimulus), data = RTs_AV)
+drop1(model_RT_AV.3, test = "Chisq")
+
+# Without comprehensibility
+model_RT_AV.4 <- lmer(log_rt_dev ~ abs(response - 50) +
+                        (1 | stimulus), data = RTs_AV)
+drop1(model_RT_AV.4, test = "Chisq")
+```
+
+# Session information
+
+```{r session-info}
+sessionInfo()
+```
