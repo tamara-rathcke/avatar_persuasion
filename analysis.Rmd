@@ -290,7 +290,7 @@ loadings <- eval.pca$rotation
 loadings
 
 # Add the PC1 scores to the data
-data_eval_wide_clean$pca_score <- eval.pca$x[, "PC1"]
+data_eval_wide_clean$pca_score <- eval.pca$x[, "PC1"] * -1
 
 data_eval <- data_eval |>
   left_join(data_eval_wide_clean |>
