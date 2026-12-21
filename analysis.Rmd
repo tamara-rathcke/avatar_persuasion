@@ -1,7 +1,7 @@
 ---
 title: "The role of speakers' accent and ethnicity and listeners' political orientation on the perception and comprehension of spoken vs. written political statements"
 subtitle: "Data analysis"
-author: "Tamara V. Rathcke, Scott Kunkel, Alec Gallo, Massimiliano Canzi, Alejandra Quiroz Ramirez, Stephan Streuber, Diego Frassinelli, Susumu Shikano"
+author: "Tamara V. Rathcke, Scott Kunkel, Alec Gallo, Massimiliano Canzi, María Alejandra Quirós-Ramírez, Stephan Streuber, Diego Frassinelli, Susumu Shikano"
 output:
   html_document:
     toc: true

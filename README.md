@@ -1,10 +1,11 @@
 # The role of speakers' accent and ethnicity and listeners' political orientation on the perception and comprehension of spoken vs. written political statements
 
-Tamara V. Rathcke, Scott Kunkel, Alec Gallo, Massimiliano Canzi, Alejandra Quiroz Ramirez, Stephan Streuber, Diego
-Frassinelli, Susumu Shikano
+Tamara V. Rathcke, Scott Kunkel, Alec Gallo, Massimiliano Canzi, María Alejandra Quirós-Ramírez, Stephan Streuber,
+Diego Frassinelli, Susumu Shikano
 
-This repository holds the data, analysis code and example stimuli of the paper, accepted in Social Sciences &
-Humanities Open. The citation and DOI will be added on publication.
+This repository holds the data, analysis code and example stimuli of the paper, published online in Social
+Sciences & Humanities Open in December 2026 and part of volume 15 (March 2027):
+[doi:10.1016/j.ssaho.2026.104170](https://doi.org/10.1016/j.ssaho.2026.104170).
 
 ## Abstract
 
@@ -119,4 +120,9 @@ avatar guises.
 
 Copyright (c) 2026 the authors. All material in this repository (data, code, figures and stimuli) is licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see `LICENSE.md`. If you use any of it, please cite the
-paper.
+paper:
+
+> Rathcke, T. V., Kunkel, S., Gallo, A., Canzi, M., Quirós-Ramírez, M. A., Streuber, S., Frassinelli, D., &
+> Shikano, S. (2027). The role of speakers' accent and ethnicity and listeners' political orientation on the
+> perception and comprehension of spoken vs. written political statements. *Social Sciences & Humanities Open*,
+> *15*, 104170. https://doi.org/10.1016/j.ssaho.2026.104170

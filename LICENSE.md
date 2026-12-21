@@ -1,5 +1,5 @@
-Copyright (c) 2026 the authors: Tamara V. Rathcke, Scott Kunkel, Alec Gallo, Massimiliano Canzi, Alejandra Quiroz
-Ramirez, Stephan Streuber, Diego Frassinelli, Susumu Shikano.
+Copyright (c) 2026 the authors: Tamara V. Rathcke, Scott Kunkel, Alec Gallo, Massimiliano Canzi, María Alejandra
+Quirós-Ramírez, Stephan Streuber, Diego Frassinelli, Susumu Shikano.
 
 All material in this repository (data, code, figures and stimuli) is licensed under the Creative Commons
 Attribution 4.0 International licence below.

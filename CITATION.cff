@@ -16,8 +16,8 @@ authors:
     family-names: Gallo
   - given-names: Massimiliano
     family-names: Canzi
-  - given-names: Alejandra
-    family-names: Quiroz Ramirez
+  - given-names: María Alejandra
+    family-names: Quirós-Ramírez
   - given-names: Stephan
     family-names: Streuber
   - given-names: Diego
@@ -31,8 +31,11 @@ preferred-citation:
     orientation on the perception and comprehension of spoken vs. written
     political statements
   journal: Social Sciences & Humanities Open
-  status: in-press
-  year: 2026
+  volume: 15
+  start: 104170
+  year: 2027
+  month: 3
+  doi: 10.1016/j.ssaho.2026.104170
   authors:
     - given-names: Tamara V.
       family-names: Rathcke
@@ -42,8 +45,8 @@ preferred-citation:
       family-names: Gallo
     - given-names: Massimiliano
       family-names: Canzi
-    - given-names: Alejandra
-      family-names: Quiroz Ramirez
+    - given-names: María Alejandra
+      family-names: Quirós-Ramírez
     - given-names: Stephan
       family-names: Streuber
     - given-names: Diego
